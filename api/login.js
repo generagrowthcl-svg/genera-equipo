@@ -1,7 +1,7 @@
 // Cambia el código personal por una sesión de Firebase que queda guardada en el dispositivo
 const admin = require('firebase-admin');
 const { TEAM } = require('../lib/messages');
-const { checkCode, reserveTry } = require('../lib/access');
+const { checkCode, reserveTry, readAccess } = require('../lib/access');
 
 function initFirebase() {
   if (!admin.apps.length) {
@@ -13,10 +13,15 @@ function initFirebase() {
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).end();
+  // Si la variable quedó mal pegada en Vercel, avisar sin mostrar su contenido en los registros
+  const access = readAccess(process.env.TEAM_ACCESS, Object.keys(TEAM));
+  if (!access) {
+    console.error('login: TEAM_ACCESS no es válida');
+    return res.status(500).json({ error: 'El ingreso no está bien configurado. Avísale a Eduardo.' });
+  }
   const { userId, code } = req.body || {};
   if (!Object.hasOwn(TEAM, userId || '') || typeof code !== 'string') return res.status(400).json({ error: 'Datos no válidos' });
   try {
-    const access = JSON.parse(process.env.TEAM_ACCESS);
     const db = initFirebase();
     const ref = db.collection('login_attempts').doc(userId);
     const allowed = await db.runTransaction(async tx => {
