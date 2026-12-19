@@ -19,15 +19,15 @@
   "crons": [
     {
       "path": "/api/notify",
-      "schedule": "0 12 * * 1-5"
+      "schedule": "0 12 * * *"
     },
     {
       "path": "/api/notify",
-      "schedule": "0 16 * * 1-5"
+      "schedule": "0 16 * * *"
     },
     {
       "path": "/api/notify",
-      "schedule": "0 20 * * 1-5"
+      "schedule": "0 20 * * *"
     }
   ]
 }

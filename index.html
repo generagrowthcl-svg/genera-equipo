@@ -4,39 +4,24 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#E04B0F">
+<meta name="theme-color" content="#F5F0EB">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Genera">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0E0906;--bg2:#160D08;--s1:rgba(255,255,255,.03);--s2:rgba(255,255,255,.055);--s3:rgba(255,255,255,.09);
-  --b0:rgba(255,255,255,.055);--b1:rgba(255,255,255,.1);--b2:rgba(255,255,255,.18);
-  --text:#EDE5DF;--text2:#9A8A80;--text3:#5A4E48;
+  --bg:#F5F0EB;--bg2:#EDE7E0;--s1:rgba(255,255,255,.8);--s2:#fff;--s3:#fff;
+  --b0:rgba(0,0,0,.07);--b1:rgba(0,0,0,.1);--b2:rgba(0,0,0,.18);
+  --text:#1A100A;--text2:#6A5548;--text3:#806A5E;
   --pri:#E04B0F;--pri-g:rgba(224,75,15,.22);--pri-dk:#B83D0C;
-  --gold:#D09018;--gold-lt:#FFB930;
-  --danger:#E05252;--ok:#3DBA80;--blue:#4A90E2;--purple:#9B73E8;--amber:#E09A30;
-  --shadow:0 8px 32px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35);
-  --shadow-sm:0 2px 8px rgba(0,0,0,.4);--shadow-xs:0 1px 3px rgba(0,0,0,.3);
+  --gold:#D09018;--gold-lt:#8A5A00;
+  --danger:#C73A3A;--ok:#1C8253;--blue:#2F6FBF;--purple:#7A50CC;--amber:#A05F00;
+  --shadow:0 4px 16px rgba(0,0,0,.12);--shadow-sm:0 2px 8px rgba(0,0,0,.09);--shadow-xs:0 1px 2px rgba(0,0,0,.06);
   --r:9px;--r-lg:14px;--r-xl:20px;--sw:256px;--tr:.15s ease;
-  color-scheme:dark;
-}
-@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){
-  --bg:#F5F0EB;--bg2:#EDE7E0;--s1:rgba(255,255,255,.8);--s2:#fff;--s3:#fff;
-  --b0:rgba(0,0,0,.07);--b1:rgba(0,0,0,.1);--b2:rgba(0,0,0,.18);
-  --text:#1A100A;--text2:#7A6457;--text3:#B09A90;
-  --shadow:0 4px 16px rgba(0,0,0,.12);--shadow-sm:0 2px 8px rgba(0,0,0,.09);--shadow-xs:0 1px 2px rgba(0,0,0,.06);
-  color-scheme:light;
-}}
-:root[data-theme="light"]{
-  --bg:#F5F0EB;--bg2:#EDE7E0;--s1:rgba(255,255,255,.8);--s2:#fff;--s3:#fff;
-  --b0:rgba(0,0,0,.07);--b1:rgba(0,0,0,.1);--b2:rgba(0,0,0,.18);
-  --text:#1A100A;--text2:#7A6457;--text3:#B09A90;
-  --shadow:0 4px 16px rgba(0,0,0,.12);--shadow-sm:0 2px 8px rgba(0,0,0,.09);--shadow-xs:0 1px 2px rgba(0,0,0,.06);
   color-scheme:light;
 }
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -163,7 +148,7 @@ body{font-family:'DM Sans',-apple-system,sans-serif;background:var(--bg);color:v
 .btn-g:hover{background:var(--s2);color:var(--text)}
 .btn-sm{padding:5px 10px;font-size:12px}
 .btn-xs{padding:3px 7px;font-size:11px}
-.btn-wa{background:rgba(37,211,102,.12);border:1px solid rgba(37,211,102,.25);color:#25D366;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;transition:all .15s;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.btn-wa{background:rgba(37,211,102,.12);border:1px solid rgba(37,211,102,.25);color:#0F7A3D;border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;transition:all .15s;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
 .btn-wa:hover{background:rgba(37,211,102,.22)}
 @media(max-width:600px){.btn span{display:none}}
 
@@ -231,7 +216,7 @@ body{font-family:'DM Sans',-apple-system,sans-serif;background:var(--bg);color:v
   /* Topbar */
   .topbar{padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px}
   .pt{font-size:15px}
-  #theme-btn,#clear-f{display:none!important}
+  #clear-f{display:none!important}
   /* Column headers */
   .ch{padding:10px 12px;margin-bottom:10px}
   .cname{font-size:13px}
@@ -389,14 +374,14 @@ body{font-family:'DM Sans',-apple-system,sans-serif;background:var(--bg);color:v
 .ferr.show{display:block}
 .sps{display:flex;gap:6px;flex-wrap:wrap}
 .sp{padding:5px 11px;border-radius:var(--r);border:1px solid var(--b0);background:var(--s1);font-size:12px;cursor:pointer;transition:all var(--tr)}
-.sp.on{border-color:currentColor;background:rgba(255,255,255,.08);font-weight:700}
+.sp.on{border-color:currentColor;background:rgba(0,0,0,.05);font-weight:700}
 .spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:white;border-radius:50%;animation:spin .6s linear infinite;display:inline-block}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* ===== COLOR SWATCHES ===== */
 .csrow{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;align-items:center}
 .csw{width:26px;height:26px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:all .15s;flex-shrink:0}
-.csw.on{border-color:white;transform:scale(1.1)}
+.csw.on{border-color:var(--text);transform:scale(1.1)}
 input[type="color"].ci{width:30px;height:30px;border:none;background:none;cursor:pointer;border-radius:50%;padding:0}
 
 /* ===== CLIENT DETAIL ===== */
@@ -463,7 +448,7 @@ input[type="color"].ci{width:30px;height:30px;border:none;background:none;cursor
       <div class="bf-date" id="bf-date"></div>
     </div>
     <div class="bf-body" id="bf-body"></div>
-    <div class="notify-info">🔔 <strong>Avisos en este dispositivo:</strong> de lunes a viernes, en la mañana, al mediodía y en la tarde. <button class="btn btn-g btn-sm" onclick="testPush()">Probar aviso</button></div>
+    <div class="notify-info">🔔 <strong>Avisos en este dispositivo:</strong> todos los días, en la mañana, al mediodía y en la tarde. <button class="btn btn-g btn-sm" onclick="testPush()">Probar aviso</button></div>
     <div class="bf-foot">
       <button class="btn btn-g btn-sm" onclick="dismissBriefing()">Cerrar</button>
       <button class="btn btn-p btn-sm" onclick="dismissBriefing();navTo('board')">Ir al tablero</button>
@@ -508,7 +493,6 @@ input[type="color"].ci{width:30px;height:30px;border:none;background:none;cursor
     <button class="ham" onclick="toggleSidebar()">☰</button>
     <div class="pt" id="pg-title">Tablero</div>
     <div class="tr">
-      <button class="th" id="theme-btn" onclick="toggleTheme()" title="Cambiar tema">🌙</button>
       <button id="clear-f" class="btn btn-g btn-sm" style="display:none" onclick="clearFilters()">✕ Filtros</button>
       <button class="btn btn-g btn-sm" onclick="refresh()">↻ <span>Actualizar</span></button>
       <button class="btn btn-gold btn-sm" onclick="exportJSON()">↓ <span>Exportar</span></button>
@@ -787,8 +771,8 @@ function checkPushPrompt(uid){
   }
   const b=document.createElement('div');
   b.id='push-banner';
-  b.style.cssText='display:flex;align-items:center;gap:12px;margin:8px 12px 0;background:#3A1408;border:1px solid #E04B0F;border-radius:14px;padding:12px 14px;z-index:10;box-shadow:0 4px 16px rgba(0,0,0,.4);flex-shrink:0;';
-  b.innerHTML=`<span style="font-size:20px">🔔</span><div style="flex:1;font-size:13px;color:#EDE5DF;line-height:1.4"><strong>Activa las notificaciones</strong><br><span style="color:#D5C4BA">${msg}</span></div>${btn?`<button onclick="subscribePush('${uid}',true)" style="background:#E04B0F;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">Activar</button>`:''}<button aria-label="Cerrar" onclick="this.parentElement.remove()" style="background:none;border:none;color:#D5C4BA;font-size:18px;cursor:pointer;padding:4px">✕</button>`;
+  b.style.cssText='display:flex;align-items:center;gap:12px;margin:8px 12px 0;background:#FFE9DF;border:1px solid #E04B0F;border-radius:14px;padding:12px 14px;z-index:10;box-shadow:var(--shadow-sm);flex-shrink:0;';
+  b.innerHTML=`<span style="font-size:20px">🔔</span><div style="flex:1;font-size:13px;color:var(--text);line-height:1.4"><strong>Activa las notificaciones</strong><br><span style="color:var(--text2)">${msg}</span></div>${btn?`<button onclick="subscribePush('${uid}',true)" style="background:#E04B0F;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">Activar</button>`:''}<button aria-label="Cerrar" onclick="this.parentElement.remove()" style="background:none;border:none;color:var(--text2);font-size:18px;cursor:pointer;padding:4px">✕</button>`;
   const topbar=document.querySelector('header.topbar');
   if(topbar&&topbar.parentNode)topbar.parentNode.insertBefore(b,topbar.nextSibling);
   else document.getElementById('main')?.prepend(b);
@@ -885,20 +869,6 @@ function fmtDate(){
   return new Date().toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'long',timeZone:'America/Santiago'});
 }
 
-/* ===== THEME ===== */
-let isDark=true;
-function toggleTheme(){
-  isDark=!isDark;
-  document.documentElement.setAttribute('data-theme',isDark?'':'light');
-  document.getElementById('theme-btn').textContent=isDark?'🌙':'☀️';
-  try{localStorage.setItem('ge-theme',isDark?'dark':'light');}catch{}
-}
-function initTheme(){
-  let saved;try{saved=localStorage.getItem('ge-theme');}catch{}
-  isDark=saved?saved==='dark':true;
-  document.documentElement.setAttribute('data-theme',isDark?'':'light');
-  document.getElementById('theme-btn').textContent=isDark?'🌙':'☀️';
-}
 
 /* ===== LOGIN ===== */
 function buildLogin(){
@@ -1499,7 +1469,6 @@ function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').
 function hexRgba(hex,a){hex=hex.replace('#','');if(hex.length===3)hex=hex.split('').map(c=>c+c).join('');const r=parseInt(hex.slice(0,2),16),g=parseInt(hex.slice(2,4),16),b=parseInt(hex.slice(4,6),16);return `rgba(${r},${g},${b},${a})`;}
 
 /* ===== INIT ===== */
-initTheme();
 document.querySelectorAll('.logo-img').forEach(el=>el.src=LOGO);
 initDB();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}

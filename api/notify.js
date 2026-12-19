@@ -1,4 +1,4 @@
-// Avisos push de tareas. Lo ejecuta Vercel Cron (ver vercel.json) de lunes a viernes.
+// Avisos push de tareas. Lo ejecuta Vercel Cron (ver vercel.json) todos los días.
 const admin = require('firebase-admin');
 const webpush = require('web-push');
 const { listDevices, PUSH_OPTIONS } = require('../lib/push');
