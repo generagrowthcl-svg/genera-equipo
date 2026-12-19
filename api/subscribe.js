@@ -13,11 +13,16 @@ function initFirebase() {
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
-  const { subscription, userId, test } = req.body || {};
-  if (!Object.hasOwn(TEAM, userId || '') || !validSubscription(subscription)) return res.status(400).json({ error: 'Datos no válidos' });
+  const { subscription, test } = req.body || {};
+  if (!validSubscription(subscription)) return res.status(400).json({ error: 'Datos no válidos' });
 
   try {
     const db = initFirebase();
+    // La persona sale de su sesión, no de lo que diga el navegador
+    const idToken = (req.headers.authorization || '').replace(/^Bearer /, '');
+    const user = await admin.auth().verifyIdToken(idToken).catch(() => null);
+    if (!user?.equipo || !Object.hasOwn(TEAM, user.uid)) return res.status(401).json({ error: 'Inicia sesión' });
+    const userId = user.uid;
     const id = deviceId(subscription.endpoint);
     const col = db.collection('push_subscriptions');
     const del = admin.firestore.FieldValue.delete();

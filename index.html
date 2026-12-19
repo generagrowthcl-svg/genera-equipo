@@ -64,6 +64,11 @@ body{font-family:'DM Sans',-apple-system,sans-serif;background:var(--bg);color:v
 .m-emoji{font-size:36px;margin-bottom:10px;line-height:1}
 .m-name{font-family:'Manrope',sans-serif;font-weight:800;font-size:16px;margin-bottom:4px}
 .m-role{font-size:11px;color:var(--text2);line-height:1.4}
+.code-form{display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;text-align:center;background:var(--s2);border:1px solid var(--b0);border-radius:var(--r-xl);padding:24px 20px}
+.code-form label{font-size:13px;color:var(--text2)}
+.code-form .fi{font-size:24px;letter-spacing:.2em;text-align:center}
+.code-form .btn{justify-content:center;min-height:44px}
+.code-err{font-size:13px;color:var(--danger);min-height:18px}
 .login-proto{margin-top:24px;font-size:11px;color:var(--text3);text-align:center;max-width:420px}
 
 /* ===== BRIEFING MODAL ===== */
@@ -431,9 +436,18 @@ input[type="color"].ci{width:30px;height:30px;border:none;background:none;cursor
 <div id="login-screen">
   <div class="login-logo-wrap"><img class="logo-img" alt="Genera Growth" style="display:block"></div>
   <div class="login-h">Hola, ¿quién eres?</div>
-  <div class="login-sub">Selecciona tu usuario para continuar</div>
-  <div class="member-grid" id="member-grid"></div>
-  <div class="login-proto">🔒 Plataforma compartida · Los datos se sincronizan para todo el equipo en tiempo real</div>
+  <div class="login-sub" id="login-sub">Cargando…</div>
+  <div class="member-grid" id="member-grid" style="display:none"></div>
+  <form class="code-form" id="code-form" style="display:none" onsubmit="submitCode(event)">
+    <div class="m-emoji" id="code-emoji"></div>
+    <div class="m-name" id="code-name"></div>
+    <label for="code-input">Tu código de 8 números</label>
+    <input class="fi" id="code-input" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="off" required aria-describedby="code-err">
+    <div class="code-err" id="code-err" role="alert"></div>
+    <button class="btn btn-p" id="code-btn" type="submit">Entrar</button>
+    <button class="btn btn-g" type="button" onclick="buildLogin()">Volver</button>
+  </form>
+  <div class="login-proto">🔒 Solo para el equipo de Genera Growth · Tu sesión queda guardada en este dispositivo</div>
 </div>
 
 <!-- DAILY BRIEFING -->
@@ -696,6 +710,7 @@ input[type="color"].ci{width:30px;height:30px;border:none;background:none;cursor
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
 <script>
 /* ======================================================
@@ -736,7 +751,7 @@ let clientsExt=[]; // localStorage extended data for all clients
 let cfEditId=null; // current client being edited
 let cfSelColor='#E05252';
 let detailClientId=null;
-let db=null,phonesCache={},callmebotCache={};
+let db=null,phonesCache={};
 const VAPID_PUBLIC_KEY='BKnzkAvpkLCtF-nV8TLs-fS7VyvKxMOp46kETeaE0V4Bj_RqOs2nqb3PGXqUK9E9ovVWNvaCQER8w5MO9pN4YO8';
 function urlB64ToUint8(b){const p='='.repeat((4-b.length%4)%4);const s=(b+p).replace(/-/g,'+').replace(/_/g,'/');const r=atob(s);const o=new Uint8Array(r.length);for(let i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o;}
 async function subscribePush(uid,test){
@@ -746,7 +761,7 @@ async function subscribePush(uid,test){
     if(perm!=='granted'){checkPushPrompt(uid);return;}
     const reg=await navigator.serviceWorker.ready;
     const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlB64ToUint8(VAPID_PUBLIC_KEY)});
-    const r=await fetch('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({subscription:sub.toJSON(),userId:uid,test:!!test})});
+    const r=await fetch('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await firebase.auth().currentUser.getIdToken()},body:JSON.stringify({subscription:sub.toJSON(),test:!!test})});
     if(!r.ok)throw new Error('HTTP '+r.status);
     document.getElementById('push-banner')?.remove();
     if(test)toast('Aviso de prueba enviado','success');
@@ -813,7 +828,6 @@ async function writeClient(client){if(!db)return;try{await db.doc('clients/'+cli
 async function deleteClientDb(id){if(!db)return;try{await db.doc('clients/'+id).delete();}catch{}}
 function loadPhones(){return{...phonesCache};}
 async function savePhonesDb(phones){phonesCache={...phones};if(!db)return;try{await db.doc('config/phones').set(phones);}catch{}}
-async function saveCallmebotDb(keys){callmebotCache={...keys};if(!db)return;try{await db.doc('config/callmebot').set(keys);}catch{}}
 function updateSaved(){const e=document.getElementById('last-sv');if(e)e.textContent='Guardado '+new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});}
 /* ===== DB INIT ===== */
 /* REEMPLAZA ESTOS VALORES con tu firebaseConfig de Firebase Console */
@@ -826,19 +840,29 @@ const FIREBASE_CONFIG = {
   appId: "1:548192309196:web:f421c9e38e8003c4d15769"
 };
 function initDB(){
-  try{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();}catch(e){
+  try{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore();firebase.auth();}catch(e){
     db=null;
     document.getElementById('conn').style.background='var(--danger)';
     document.getElementById('conn-lbl').textContent='Error Firebase · verifica config';
+    document.getElementById('login-sub').textContent='No se pudo conectar. Revisa tu internet y vuelve a abrir la app.';
     return;
   }
+  firebase.auth().onAuthStateChanged(u=>{
+    stopListeners();
+    if(u&&TM[u.uid]){login(u.uid);startListeners();}
+    else{if(currentUser)showLoggedOut();buildLogin();}
+  });
+}
+let unsubs=[];
+function stopListeners(){unsubs.forEach(f=>f());unsubs=[];tasks=[];clientsExt=[];phonesCache={};tasksLoaded=false;}
+function dbError(err){console.error('db',err);document.getElementById('conn').style.background='var(--danger)';document.getElementById('conn-lbl').textContent=err.code==='permission-denied'?'Sin acceso · vuelve a entrar':'Sin conexión con los datos';}
+function startListeners(){
   document.getElementById('conn').style.background='var(--amber)';document.getElementById('conn-lbl').textContent='Conectando…';
   let t0=false,c0=false;
   function chkConn(){if(t0&&c0){document.getElementById('conn').style.background='var(--ok)';document.getElementById('conn-lbl').textContent='🟢 En línea · datos compartidos';}}
-  db.collection('tasks').onSnapshot(snap=>{tasks=snap.docs.filter(d=>d.exists).map(d=>({...d.data()}));const first=!t0;if(first){t0=true;tasksLoaded=true;chkConn();}if(currentUser){renderAll();updateBadge();if(first&&!openPendingTask())checkDailyBriefing();}},err=>console.error('tasks',err));
-  db.collection('clients').onSnapshot(snap=>{clientsExt=snap.docs.filter(d=>d.exists).map(d=>({...d.data()}));if(!c0){c0=true;chkConn();}if(currentUser){renderAll();populateSelects();renderSB();}},err=>console.error('clients',err));
-  db.doc('config/phones').onSnapshot(snap=>{phonesCache=snap.exists?({...snap.data()}):{};},err=>console.error('phones',err));
-  db.doc('config/callmebot').onSnapshot(snap=>{callmebotCache=snap.exists?({...snap.data()}):{};},err=>console.error('callmebot',err));
+  unsubs.push(db.collection('tasks').onSnapshot(snap=>{tasks=snap.docs.filter(d=>d.exists).map(d=>({...d.data()}));const first=!t0;if(first){t0=true;tasksLoaded=true;chkConn();}if(currentUser){renderAll();updateBadge();if(first&&!openPendingTask())checkDailyBriefing();}},dbError));
+  unsubs.push(db.collection('clients').onSnapshot(snap=>{clientsExt=snap.docs.filter(d=>d.exists).map(d=>({...d.data()}));if(!c0){c0=true;chkConn();}if(currentUser){renderAll();populateSelects();renderSB();}},dbError));
+  unsubs.push(db.doc('config/phones').onSnapshot(snap=>{phonesCache=snap.exists?({...snap.data()}):{};},dbError));
 }
 
 /* ===== DATES ===== */
@@ -880,8 +904,10 @@ function initTheme(){
 function buildLogin(){
   document.querySelectorAll('.logo-img').forEach(el=>el.src=LOGO);
   const g=document.getElementById('member-grid');
+  g.style.display='';document.getElementById('code-form').style.display='none';
+  document.getElementById('login-sub').textContent='Selecciona tu usuario para continuar';
   g.innerHTML=TEAM.map(m=>`
-    <div class="m-card" onclick="login('${m.id}')">
+    <div class="m-card" role="button" tabindex="0" onclick="askCode('${m.id}')" onkeydown="if(event.key==='Enter')askCode('${m.id}')">
       <div class="m-emoji">${m.emoji}</div>
       <div class="m-name">${esc(m.name)}</div>
       <div class="m-role">${esc(m.role)}</div>
@@ -890,7 +916,6 @@ function buildLogin(){
 function login(uid){
   const user=TM[uid];if(!user)return;
   currentUser=user;viewMode='mine';
-  try{localStorage.setItem('ge-user',uid);}catch{}
   document.getElementById('login-screen').style.display='none';
   document.getElementById('main').style.display='flex';
   document.getElementById('sidebar').style.display='flex';
@@ -898,9 +923,34 @@ function login(uid){
   updateUserUI();populateSelects();renderSB();renderBoard();updateBadge();if(!openPendingTask())checkDailyBriefing();
   setTimeout(()=>checkPushPrompt(uid),1500);
 }
-function logout(){
+let codeUser=null;
+function askCode(uid){
+  codeUser=uid;const m=TM[uid];
+  document.getElementById('member-grid').style.display='none';
+  document.getElementById('code-form').style.display='';
+  document.getElementById('login-sub').textContent='Solo te lo pedimos una vez en este dispositivo';
+  document.getElementById('code-emoji').textContent=m.emoji;
+  document.getElementById('code-name').textContent=m.name;
+  document.getElementById('code-err').textContent='';
+  const i=document.getElementById('code-input');i.value='';i.focus();
+}
+async function submitCode(ev){
+  ev.preventDefault();
+  const btn=document.getElementById('code-btn'),err=document.getElementById('code-err'),inp=document.getElementById('code-input');
+  if(btn.disabled)return;
+  btn.disabled=true;btn.textContent='Entrando…';err.textContent='';
+  try{
+    const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:codeUser,code:inp.value})});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){err.textContent=d.error||'No se pudo entrar. Intenta de nuevo.';inp.select();return;}
+    await firebase.auth().signInWithCustomToken(d.token);
+    inp.value='';
+  }catch(e){console.error('login',e);err.textContent='No se pudo entrar. Revisa tu conexión.';}
+  finally{btn.disabled=false;btn.textContent='Entrar';}
+}
+function logout(){if(confirm('¿Salir? Para volver a entrar necesitas tu código.'))firebase.auth().signOut();}
+function showLoggedOut(){
   currentUser=null;
-  try{localStorage.removeItem('ge-user');}catch{}
   document.getElementById('login-screen').style.display='flex';
   document.getElementById('main').style.display='none';
   document.getElementById('sidebar').style.display='none';
@@ -913,10 +963,6 @@ function updateUserUI(){
   document.getElementById('up-name').textContent=currentUser.name;
   document.getElementById('greet-line').textContent=`${greeting()}, ${currentUser.name} ${currentUser.emoji}`;
   document.getElementById('greet-date').textContent=fmtDate();
-}
-function restoreSession(){
-  let uid;try{uid=localStorage.getItem('ge-user');}catch{}
-  if(uid&&TM[uid]){login(uid);}else{buildLogin();}
 }
 
 /* ===== DAILY BRIEFING ===== */
@@ -995,7 +1041,6 @@ function openPhoneModal(ownerId,taskId){
   _pendingNotifyTask={ownerId,taskId};
   const fields=document.getElementById('pm-fields');
   const phones=loadPhones();
-  const keys=callmebotCache||{};
   fields.innerHTML=`<div style="font-size:11px;color:var(--text3);margin-bottom:4px">📲 Número WhatsApp (con código de país)</div>`+TEAM.map(m=>`
     <div style="display:flex;align-items:center;gap:8px">
       <span style="font-size:18px;flex-shrink:0">${m.emoji}</span>
@@ -1008,12 +1053,10 @@ function openPhoneModal(ownerId,taskId){
 function closePhoneModal(){document.getElementById('phone-modal-bg').classList.remove('open');}
 async function savePhones(){
   const phones=loadPhones();
-  const keys={...callmebotCache};
   TEAM.forEach(m=>{
     const v=document.getElementById('pm-'+m.id)?.value.trim();if(v)phones[m.id]=v.replace(/\D/g,'');
-    const k=document.getElementById('cb-'+m.id)?.value.trim();if(k)keys[m.id]=k;
   });
-  await Promise.all([savePhonesDb(phones),saveCallmebotDb(keys)]);
+  await savePhonesDb(phones);
   closePhoneModal();
   toast('Configuración guardada.','success');
   if(_pendingNotifyTask){const{ownerId,taskId}=_pendingNotifyTask;_pendingNotifyTask=null;setTimeout(()=>notifyWA(taskId),200);}
@@ -1457,8 +1500,7 @@ function hexRgba(hex,a){hex=hex.replace('#','');if(hex.length===3)hex=hex.split(
 
 /* ===== INIT ===== */
 initTheme();
-buildLogin();
-restoreSession();
+document.querySelectorAll('.logo-img').forEach(el=>el.src=LOGO);
 initDB();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}
 /* iOS install prompt */
