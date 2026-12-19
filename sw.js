@@ -1,4 +1,4 @@
-const CACHE = 'genera-equipo-v3';
+const CACHE = 'genera-equipo-v4';
 const STATIC = ['/manifest.json', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -19,21 +19,33 @@ self.addEventListener('fetch', e => {
 });
 
 self.addEventListener('push', e => {
-  const data = e.data?.json() || {};
-  e.waitUntil(
-    self.registration.showNotification(data.title || 'Genera · Equipo', {
-      body: data.body || '',
-      icon: '/icon-192.png',
-      badge: '/favicon.png',
-      data: { url: '/' }
-    })
-  );
+  let data = {};
+  try { data = e.data?.json() || {}; } catch {}
+  const jobs = [self.registration.showNotification(data.title || 'Genera · Equipo', {
+    body: data.body || '',
+    icon: '/icon-192.png',
+    badge: '/favicon.png',
+    tag: data.tag || 'genera',
+    renotify: true,            // vuelve a sonar aunque reemplace un aviso anterior
+    requireInteraction: true,  // no desaparece sola (Android y computador)
+    vibrate: [400, 150, 400, 150, 800],
+    data: { url: data.url || '/' }
+  })];
+  if (Number.isInteger(data.badge) && self.navigator.setAppBadge) {
+    jobs.push((data.badge ? self.navigator.setAppBadge(data.badge) : self.navigator.clearAppBadge()).catch(() => {}));
+  }
+  e.waitUntil(Promise.all(jobs));
 });
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(clients.matchAll({type:'window'}).then(cs => {
-    for (const c of cs) if (c.url === '/' && 'focus' in c) return c.focus();
-    if (clients.openWindow) return clients.openWindow('/');
+  const url = new URL(e.notification.data?.url || '/', self.location.origin);
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    const c = cs.find(c => new URL(c.url).origin === self.location.origin);
+    if (c) {
+      c.postMessage({ type: 'abrir-tarea', id: url.searchParams.get('tarea') });
+      return c.focus();
+    }
+    return clients.openWindow(url.href);
   }));
 });
