@@ -343,6 +343,22 @@ body{font-family:'DM Sans',-apple-system,sans-serif;background:var(--bg);color:v
 .cc-v4-edit{position:absolute;top:10px;right:10px;background:var(--s1);border:1px solid var(--b0);border-radius:6px;padding:3px 8px;font-size:11px;color:var(--text2);cursor:pointer;opacity:0;transition:opacity .15s}
 .cc-v4:hover .cc-v4-edit{opacity:1}
 
+.cc-v4.paused{opacity:.7}
+.cl-sec{padding:14px 20px 0;font-family:'Manrope',sans-serif;font-weight:700;font-size:14px;border-top:1px solid var(--b0)}
+.cl-sec span{display:block;font:400 12px 'DM Sans',sans-serif;color:var(--text2);margin-top:2px}
+.cl-empty{font-size:13px;color:var(--text2)}
+.cf-auto-row{display:flex;gap:8px}
+.cf-auto-row .btn{flex-shrink:0}
+.cf-auto-msg{font-size:12px;color:var(--text2);line-height:1.45;min-height:17px}
+.cf-auto-msg.err{color:var(--danger)}
+.cf-logos{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cf-logos-t{flex:1 1 100%;font-size:12px;color:var(--text2);margin-top:6px}
+.cf-logos button{width:48px;height:48px;border-radius:8px;border:2px solid var(--b1);background:#D8D0C8;padding:3px;cursor:pointer}
+.cf-logos button.on{border-color:var(--pri)}
+.cf-logos img{width:100%;height:100%;object-fit:contain;display:block}
+.c-opt{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.4;margin-bottom:20px;cursor:pointer}
+.c-opt input{margin-top:2px;flex-shrink:0}
+
 /* ===== TEAM PAGE ===== */
 .tmcard{background:var(--s2);border:1px solid var(--b0);border-radius:var(--r-xl);padding:20px;cursor:pointer;transition:all .2s ease;text-align:center}
 .tmcard:hover{background:var(--s3);border-color:var(--b1);transform:translateY(-2px);box-shadow:var(--shadow)}
@@ -544,6 +560,10 @@ input[type="color"].ci{width:30px;height:30px;border:none;background:none;cursor
       <button class="btn btn-p btn-sm" onclick="openClientModal(null)" style="flex-shrink:0">+ Agregar cliente</button>
     </div>
     <div class="cgrid" id="cl-grid"></div>
+    <div id="cl-paused" style="display:none">
+      <div class="cl-sec">En pausa <span>Sus tareas están guardadas, pero no aparecen en el tablero ni generan avisos.</span></div>
+      <div class="cgrid" id="cl-grid-paused"></div>
+    </div>
   </div>
 
   <!-- TEAM PAGE -->
@@ -628,7 +648,9 @@ input[type="color"].ci{width:30px;height:30px;border:none;background:none;cursor
 
 <!-- CONFIRM DELETE CLIENT -->
 <div class="cbg" id="cbg-cl">
-  <div class="cbox"><div class="c-t">¿Eliminar este cliente?</div><div class="c-p" id="cbg-cl-txt">Esta acción no se puede deshacer.</div><div class="ca"><button class="btn btn-g btn-sm" onclick="document.getElementById('cbg-cl').style.display='none'">Cancelar</button><button class="btn btn-d btn-sm" onclick="doDelClient()">Sí, eliminar</button></div></div>
+  <div class="cbox" role="alertdialog" aria-labelledby="cbg-cl-t"><div class="c-t" id="cbg-cl-t">¿Eliminar este cliente?</div><div class="c-p" id="cbg-cl-txt"></div>
+    <label class="c-opt" id="cbg-cl-opt"><input type="checkbox" id="cbg-cl-tasks"><span id="cbg-cl-lbl"></span></label>
+    <div class="ca" style="flex-wrap:wrap"><button class="btn btn-g btn-sm" onclick="cancelDelClient()">Cancelar</button><button class="btn btn-g btn-sm" id="cbg-cl-pause" onclick="pauseInstead()">Dejar en pausa</button><button class="btn btn-d btn-sm" onclick="doDelClient()">Eliminar</button></div></div>
 </div>
 
 <!-- CLIENT FORM MODAL -->
@@ -636,6 +658,11 @@ input[type="color"].ci{width:30px;height:30px;border:none;background:none;cursor
   <div class="modal" style="max-width:580px">
     <div class="mh"><span class="mh-t" id="cf-title">Nuevo cliente</span><button class="mx" onclick="closeClientModal()">✕</button></div>
     <div class="mb">
+      <div class="fg cf-auto">
+        <label class="fl" for="cf-web">Sitio web</label>
+        <div class="cf-auto-row"><input class="fi" id="cf-web" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="cliente.cl"><button class="btn btn-p btn-sm" type="button" id="cf-auto-btn" onclick="autofillClient(true)">Completar ficha</button></div>
+        <div class="cf-auto-msg" id="cf-auto-msg" role="status"></div>
+      </div>
       <div class="fr">
         <div class="fg"><label class="fl">Nombre <span class="req">*</span></label><input class="fi" id="cf-name" type="text" placeholder="Nombre del cliente"><div class="ferr" id="e-cf-name">El nombre es obligatorio.</div></div>
         <div class="fg">
@@ -644,16 +671,13 @@ input[type="color"].ci{width:30px;height:30px;border:none;background:none;cursor
           <input type="color" class="ci" id="cf-color" value="#E05252" oninput="onColorInput(this.value)" style="margin-top:6px">
         </div>
       </div>
-      <div class="fg"><label class="fl">Logo — URL de imagen (opcional)</label><input class="fi" id="cf-logo" type="url" placeholder="https://…/logo.png"><div id="cf-logo-preview" style="display:none;margin-top:6px"><img id="cf-logo-img" style="width:48px;height:48px;border-radius:8px;object-fit:contain;background:white;border:1px solid var(--b0)"></div></div>
+      <div class="fg"><label class="fl">Logo — URL de imagen (opcional)</label><input class="fi" id="cf-logo" type="url" placeholder="https://…/logo.png"><div id="cf-logo-preview" style="display:none;margin-top:6px"><img id="cf-logo-img" style="width:48px;height:48px;border-radius:8px;object-fit:contain;background:white;border:1px solid var(--b0)"></div><div class="cf-logos" id="cf-logos"></div></div>
       <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;padding:4px 0 2px;border-bottom:1px solid var(--b0)">Redes sociales</div>
       <div class="fr">
         <div class="fg"><label class="fl">Instagram</label><input class="fi" id="cf-ig" type="text" placeholder="@handle (sin @)"></div>
         <div class="fg"><label class="fl">TikTok</label><input class="fi" id="cf-tk" type="text" placeholder="@handle (sin @)"></div>
       </div>
-      <div class="fr">
-        <div class="fg"><label class="fl">Facebook</label><input class="fi" id="cf-fb" type="text" placeholder="nombre de página"></div>
-        <div class="fg"><label class="fl">Sitio web</label><input class="fi" id="cf-web" type="url" placeholder="https://…"></div>
-      </div>
+      <div class="fg"><label class="fl">Facebook</label><input class="fi" id="cf-fb" type="text" placeholder="nombre de página"></div>
       <div style="font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;padding:4px 0 2px;border-bottom:1px solid var(--b0)">Contacto</div>
       <div class="fr">
         <div class="fg"><label class="fl">Correo</label><input class="fi" id="cf-email" type="email" placeholder="contacto@cliente.com"></div>
@@ -662,7 +686,7 @@ input[type="color"].ci{width:30px;height:30px;border:none;background:none;cursor
       <div class="fg"><label class="fl">Notas internas</label><textarea class="ft" id="cf-notes" placeholder="Información relevante, instrucciones especiales…" style="min-height:70px"></textarea></div>
     </div>
     <div class="mf">
-      <div><button class="btn btn-d btn-sm" id="cf-del-btn" style="display:none" onclick="requestDelClient()">Eliminar cliente</button></div>
+      <div><button class="btn btn-d btn-sm" id="cf-del-btn" style="display:none" onclick="requestDelClient(cfEditId)">Eliminar cliente</button></div>
       <div class="mf-r"><button class="btn btn-g btn-sm" onclick="closeClientModal()">Cancelar</button><button class="btn btn-p btn-sm" onclick="saveClient()">Guardar</button></div>
     </div>
   </div>
@@ -782,7 +806,7 @@ function checkPushPrompt(uid){
 /* Número rojo en el ícono: atrasadas + para hoy */
 function updateBadge(){
   if(!currentUser||!tasksLoaded||!navigator.setAppBadge)return;
-  const c=tasks.filter(t=>t.owner===currentUser.id&&t.status!=='done'&&t.due&&t.due<=todayCL()).length;
+  const c=liveTasks().filter(t=>t.owner===currentUser.id&&t.status!=='done'&&t.due&&t.due<=todayCL()).length;
   (c?navigator.setAppBadge(c):navigator.clearAppBadge()).catch(()=>{});
 }
 /* Abrir la tarea al tocar su aviso */
@@ -798,20 +822,27 @@ function openPendingTask(){
 navigator.serviceWorker?.addEventListener('message',e=>{if(e.data?.type==='abrir-tarea'&&e.data.id){pendingTaskId=e.data.id;openPendingTask();}});
 
 /* ===== CLIENT HELPERS ===== */
-function getAllClients(){
-  const dfMap=Object.fromEntries(clientsExt.filter(c=>!c.isCustom).map(c=>[c.id,c]));
-  const defaults=DEFAULT_CLIENTS.map(dc=>({...dc,...(dfMap[dc.id]||{})}));
-  const custom=clientsExt.filter(c=>c.isCustom);
-  return[...defaults,...custom];
+/* Un cliente puede estar activo, en pausa (paused) o eliminado (deleted: queda solo su nombre para tareas antiguas) */
+function everyClient(){
+  const ext=Object.fromEntries(clientsExt.map(c=>[c.id,c]));
+  const base=new Set(DEFAULT_CLIENTS.map(c=>c.id));
+  return[...DEFAULT_CLIENTS.map(dc=>({...dc,...(ext[dc.id]||{})})),...clientsExt.filter(c=>!base.has(c.id)&&(c.isCustom||c.deleted))];
+}
+function getAllClients(){return everyClient().filter(c=>!c.deleted);}
+function activeClients(){return getAllClients().filter(c=>!c.paused);}
+/* Tareas a la vista: las de clientes en pausa se guardan, pero no aparecen ni avisan */
+function liveTasks(){
+  const off=new Set(getAllClients().filter(c=>c.paused).map(c=>c.id));
+  return off.size?tasks.filter(t=>!off.has(t.client)):tasks;
 }
 function getCM(){return Object.fromEntries(getAllClients().map(c=>[c.id,c]));}
-function getClient(id){return getAllClients().find(c=>c.id===id)||{id,name:id,color:'#999'};}
+function getClient(id){return everyClient().find(c=>c.id===id)||{id,name:id,color:'#999'};}
 
 /* ===== DB HELPERS ===== */
 async function writeTask(task){if(!db)return;try{await db.doc('tasks/'+task.id).set({...task});}catch{toast('Error al guardar','error');}}
 async function deleteTaskDb(id){if(!db)return;try{await db.doc('tasks/'+id).delete();}catch{toast('Error al eliminar','error');}}
-async function writeClient(client){if(!db)return;try{await db.doc('clients/'+client.id).set({...client});}catch{toast('Error al guardar cliente','error');}}
-async function deleteClientDb(id){if(!db)return;try{await db.doc('clients/'+id).delete();}catch{}}
+async function writeClient(client){if(!db)return;try{await db.doc('clients/'+client.id).set({...client});return true;}catch{toast('Error al guardar cliente','error');return false;}}
+async function deleteClientDb(id){if(!db)return;try{await db.doc('clients/'+id).delete();return true;}catch{toast('Error al eliminar cliente','error');return false;}}
 function loadPhones(){return{...phonesCache};}
 async function savePhonesDb(phones){phonesCache={...phones};if(!db)return;try{await db.doc('config/phones').set(phones);}catch{}}
 function updateSaved(){const e=document.getElementById('last-sv');if(e)e.textContent='Guardado '+new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});}
@@ -847,7 +878,7 @@ function startListeners(){
   let t0=false,c0=false;
   function chkConn(){if(t0&&c0){document.getElementById('conn').style.background='var(--ok)';document.getElementById('conn-lbl').textContent='🟢 En línea · datos compartidos';}}
   unsubs.push(db.collection('tasks').onSnapshot(snap=>{tasks=snap.docs.filter(d=>d.exists).map(d=>({...d.data()}));const first=!t0;if(first){t0=true;tasksLoaded=true;chkConn();}if(currentUser){renderAll();updateBadge();if(first&&!openPendingTask())checkDailyBriefing();}},dbError));
-  unsubs.push(db.collection('clients').onSnapshot(snap=>{clientsExt=snap.docs.filter(d=>d.exists).map(d=>({...d.data()}));if(!c0){c0=true;chkConn();}if(currentUser){renderAll();populateSelects();renderSB();}},dbError));
+  unsubs.push(db.collection('clients').onSnapshot(snap=>{clientsExt=snap.docs.filter(d=>d.exists).map(d=>({...d.data()}));if(!c0){c0=true;chkConn();}if(currentUser){renderAll();populateSelects();updateBadge();}},dbError));
   unsubs.push(db.doc('config/phones').onSnapshot(snap=>{phonesCache=snap.exists?({...snap.data()}):{};},dbError));
 }
 
@@ -940,7 +971,7 @@ function updateUserUI(){
 /* ===== DAILY BRIEFING ===== */
 /* Con tareas atrasadas el resumen sale en la mañana, al mediodía y en la tarde; si no, una vez al día */
 function briefingKey(){
-  const late=tasks.some(t=>t.owner===currentUser.id&&isOverdue(t));
+  const late=liveTasks().some(t=>t.owner===currentUser.id&&isOverdue(t));
   const h=new Date().getHours();
   return `ge-daily-${currentUser.id}-${todayCL()}${late?(h<12?'-am':h<16?'-md':'-pm'):''}`;
 }
@@ -955,7 +986,7 @@ function showBriefing(){
   document.getElementById('bf-emoji').textContent=currentUser.emoji;
   document.getElementById('bf-greeting').textContent=`${greeting()}, ${currentUser.name}.`;
   document.getElementById('bf-date').textContent=fmtDate().charAt(0).toUpperCase()+fmtDate().slice(1);
-  const myTasks=tasks.filter(t=>t.owner===currentUser.id&&t.status!=='done');
+  const myTasks=liveTasks().filter(t=>t.owner===currentUser.id&&t.status!=='done');
   const overdue=myTasks.filter(t=>isOverdue(t)).sort((a,b)=>a.due<b.due?-1:1);
   const highPrio=myTasks.filter(t=>!isOverdue(t)&&t.priority==='high');
   const rest=myTasks.filter(t=>!isOverdue(t)&&t.priority!=='high');
@@ -1041,7 +1072,7 @@ function setView(mode){
   document.getElementById('vt-all').classList.toggle('on',mode==='all');
   renderBoard();
 }
-function getSourceTasks(){return viewMode==='mine'&&currentUser?tasks.filter(t=>t.owner===currentUser.id):tasks;}
+function getSourceTasks(){return viewMode==='mine'&&currentUser?liveTasks().filter(t=>t.owner===currentUser.id):liveTasks();}
 let filters={search:'',client:'',owner:''};
 function getFiltered(){
   return getSourceTasks().filter(t=>{
@@ -1055,7 +1086,7 @@ function getFiltered(){
 /* ===== OVERDUE ALERT ===== */
 function updateOverdueAlert(){
   if(!currentUser)return;
-  const myOver=tasks.filter(t=>t.owner===currentUser.id&&isOverdue(t));
+  const myOver=liveTasks().filter(t=>t.owner===currentUser.id&&isOverdue(t));
   const alert=document.getElementById('ov-alert');
   if(myOver.length>0){
     document.getElementById('ov-txt').textContent=`Tienes ${myOver.length} tarea${myOver.length>1?'s':''} atrasada${myOver.length>1?'s':''}.`;
@@ -1074,7 +1105,7 @@ function filterMyOverdue(){
 /* ===== PERSONAL STATS ===== */
 function updatePersonalStats(){
   if(!currentUser){document.getElementById('personal-stats').innerHTML='';return;}
-  const my=tasks.filter(t=>t.owner===currentUser.id);
+  const my=liveTasks().filter(t=>t.owner===currentUser.id);
   const ov=my.filter(t=>isOverdue(t)).length;
   const hi=my.filter(t=>t.status!=='done'&&t.priority==='high').length;
   const pe=my.filter(t=>t.status==='pending').length;
@@ -1187,34 +1218,37 @@ async function quickStatus(id,status){
 
 /* ===== RENDER CLIENTS ===== */
 function renderClients(){
-  const all=getAllClients();
-  document.getElementById('cl-grid').innerHTML=all.map(c=>{
-    const cnt=tasks.filter(t=>t.client===c.id&&t.status!=='done').length;
+  const paused=getAllClients().filter(c=>c.paused);
+  document.getElementById('cl-grid').innerHTML=activeClients().map(clientCard).join('')||'<div class="cl-empty">No hay clientes activos.</div>';
+  document.getElementById('cl-paused').style.display=paused.length?'':'none';
+  document.getElementById('cl-grid-paused').innerHTML=paused.map(clientCard).join('');
+}
+function clientCard(c){
+    const cnt=openTasksOf(c.id).length;
     const logoEl=c.logo?`<img class="cc-v4-logo" src="${esc(c.logo)}" alt="${esc(c.name)}" onerror="this.style.display='none';this.nextSibling.style.display='flex'">`+`<div class="cc-v4-logo-ph" style="background:${c.color};display:none">${esc(c.name.charAt(0))}</div>`:
       `<div class="cc-v4-logo-ph" style="background:${c.color}">${esc(c.name.charAt(0))}</div>`;
     const links=[];
     if(c.instagram)links.push(`<span class="cc-v4-link">📸 @${esc(c.instagram.replace('@',''))}</span>`);
     if(c.whatsapp)links.push(`<span class="cc-v4-link">📱 WA</span>`);
     if(c.email)links.push(`<span class="cc-v4-link">📧</span>`);
-    return `<div class="cc-v4" onclick="openClientDetail('${c.id}')">
+    return `<div class="cc-v4${c.paused?' paused':''}" onclick="openClientDetail('${c.id}')">
       <button class="cc-v4-edit" onclick="event.stopPropagation();openClientModal('${c.id}')">✏ Editar</button>
       <div class="cc-v4-top">
         ${logoEl}
         <div>
           <div class="cc-v4-nm">${esc(c.name)}</div>
-          <div class="cc-v4-cnt">${cnt} tarea${cnt!==1?'s':''} activa${cnt!==1?'s':''}</div>
+          <div class="cc-v4-cnt">${cnt} tarea${cnt!==1?'s':''} ${c.paused?'en pausa':'activa'+(cnt!==1?'s':'')}</div>
         </div>
       </div>
       ${links.length?`<div class="cc-v4-links">${links.join('')}</div>`:''}
     </div>`;
-  }).join('');
 }
 
 /* ===== CLIENT DETAIL ===== */
 function openClientDetail(id){
   detailClientId=id;
   const cl=getClient(id);
-  const activeTasks=tasks.filter(t=>t.client===id&&t.status!=='done');
+  const activeTasks=openTasksOf(id);
   const logoEl=cl.logo?`<img class="cd-logo-lg" src="${esc(cl.logo)}" alt="${esc(cl.name)}" onerror="this.style.display='none';this.nextSibling.style.display='flex'">`+`<div class="cd-logo-ph" style="background:${cl.color};display:none">${esc(cl.name.charAt(0))}</div>`:
     `<div class="cd-logo-ph" style="background:${cl.color}">${esc(cl.name.charAt(0))}</div>`;
 
@@ -1232,19 +1266,22 @@ function openClientDetail(id){
       ${logoEl}
       <div>
         <div class="cd-nm">${esc(cl.name)}</div>
-        <div class="cd-sub">${activeTasks.length} tarea${activeTasks.length!==1?'s':''} activa${activeTasks.length!==1?'s':''}</div>
+        <div class="cd-sub">${activeTasks.length} tarea${activeTasks.length!==1?'s':''} ${cl.paused?'guardada':'activa'}${activeTasks.length!==1?'s':''}${cl.paused?' · Cliente en pausa':''}</div>
       </div>
     </div>
     ${contactHTML?`<div class="cd-contact">${contactHTML}</div>`:`<div style="padding:0 24px 14px;font-size:13px;color:var(--text3)">Sin información de contacto. Edita el cliente para agregar.</div>`}
     ${cl.notes?`<div class="cd-notes">${esc(cl.notes)}</div>`:''}
     <div class="cd-actions">
-      <button class="btn btn-g btn-sm" onclick="closeClientDetail();navTo('board','${id}','')">Ver tareas</button>
+      ${cl.paused?`<button class="btn btn-p btn-sm" onclick="setClientPaused('${id}',false)">Reactivar cliente</button>`:
+        `<button class="btn btn-g btn-sm" onclick="closeClientDetail();navTo('board','${id}','')">Ver tareas</button>
+      <button class="btn btn-g btn-sm" onclick="setClientPaused('${id}',true)">Pausar cliente</button>`}
+      <button class="btn btn-d btn-sm" onclick="requestDelClient('${id}')">Eliminar</button>
       ${cl.whatsapp?`<a class="btn-wa" href="https://wa.me/${(cl.whatsapp+'').replace(/\D/g,'')}" target="_blank" rel="noopener">📱 Abrir WhatsApp</a>`:''}
     </div>`;
   document.getElementById('client-detail-bg').classList.add('open');
 }
 function closeClientDetail(){document.getElementById('client-detail-bg').classList.remove('open');detailClientId=null;}
-function editFromDetail(){closeClientDetail();if(detailClientId)openClientModal(detailClientId);}
+function editFromDetail(){const id=detailClientId;closeClientDetail();if(id)openClientModal(id);}
 // expose for inline onclick
 window.editFromDetail=editFromDetail;
 
@@ -1253,7 +1290,7 @@ function openClientModal(id){
   cfEditId=id;
   const cl=id?getClient(id):null;
   document.getElementById('cf-title').textContent=id?'Editar cliente':'Nuevo cliente';
-  document.getElementById('cf-del-btn').style.display=(id&&clientsExt.find(c=>c.id===id&&c.isCustom))?'':'none';
+  document.getElementById('cf-del-btn').style.display=id?'':'none';
 
   cfSelColor=(cl&&cl.color)||'#E05252';
   document.getElementById('cf-name').value=(cl&&cl.name)||'';
@@ -1266,12 +1303,16 @@ function openClientModal(id){
   document.getElementById('cf-wa').value=(cl&&cl.whatsapp)||'';
   document.getElementById('cf-notes').value=(cl&&cl.notes)||'';
 
+  cfColorTouched=!!id;autofillRun++;autofillLast=cl&&cl.website||'';autofillBusy(false);
+  autofillMsg(id?'':'Escribe la web del cliente y la ficha se completa sola.');
+  document.getElementById('cf-logos').innerHTML='';
+  document.getElementById('e-cf-name').classList.remove('show');
   renderColorSwatches();
   updateLogoPreview();
   document.getElementById('client-form-bg').classList.add('open');
-  setTimeout(()=>document.getElementById('cf-name').focus(),120);
+  setTimeout(()=>document.getElementById(id?'cf-name':'cf-web').focus(),120);
 }
-function closeClientModal(){document.getElementById('client-form-bg').classList.remove('open');cfEditId=null;}
+function closeClientModal(){document.getElementById('client-form-bg').classList.remove('open');cfEditId=null;autofillRun++;}
 
 function renderColorSwatches(){
   document.getElementById('cf-swatches').innerHTML=PRESET_COLORS.map(c=>
@@ -1279,8 +1320,8 @@ function renderColorSwatches(){
   ).join('');
   document.getElementById('cf-color').value=cfSelColor;
 }
-function selectColor(c){cfSelColor=c;renderColorSwatches();}
-function onColorInput(v){cfSelColor=v;renderColorSwatches();}
+function selectColor(c){cfColorTouched=true;cfSelColor=c;renderColorSwatches();}
+function onColorInput(v){cfColorTouched=true;cfSelColor=v;renderColorSwatches();}
 
 function updateLogoPreview(){
   const v=document.getElementById('cf-logo').value.trim();
@@ -1290,6 +1331,63 @@ function updateLogoPreview(){
   else{prev.style.display='none';}
 }
 document.getElementById('cf-logo').addEventListener('input',updateLogoPreview);
+
+/* ===== COMPLETAR FICHA DESDE LA WEB ===== */
+let autofillRun=0,autofillLast='',cfColorTouched=false;
+const webUrl=v=>{v=v.trim();return!v?'':/^https?:\/\//i.test(v)?v:'https://'+v.replace(/^[a-z]+:\/*/i,'');};
+function autofillMsg(t,err){const e=document.getElementById('cf-auto-msg');e.textContent=t;e.classList.toggle('err',!!err);}
+function autofillBusy(on){const b=document.getElementById('cf-auto-btn');b.disabled=on;b.textContent=on?'Buscando…':'Completar ficha';}
+async function autofillClient(manual){
+  const inp=document.getElementById('cf-web');
+  const ig=inp.value.trim().match(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([\w.]+)/i);
+  if(ig){
+    inp.value='';if(!document.getElementById('cf-ig').value)document.getElementById('cf-ig').value=ig[1];
+    autofillMsg('Guardé el Instagram. Ese sitio no permite leer el logo ni el contacto: escribe la web del cliente para completar el resto.');return;
+  }
+  const url=webUrl(inp.value);
+  if(!url){if(manual)autofillMsg('Escribe primero la web del cliente.',true);return;}
+  if(!manual&&url===webUrl(autofillLast))return;
+  autofillLast=url;const run=++autofillRun;
+  autofillBusy(true);autofillMsg('Buscando logo, redes y contacto…');
+  try{
+    const r=await fetch('/api/client-info',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await firebase.auth().currentUser.getIdToken()},body:JSON.stringify({url})});
+    const d=await r.json().catch(()=>({}));
+    if(run!==autofillRun)return;
+    if(!r.ok){autofillMsg(d.error||'No se pudo buscar. Intenta de nuevo.',true);return;}
+    applyAutofill(d);
+  }catch(e){console.error('client-info',e);if(run===autofillRun)autofillMsg('No se pudo buscar. Revisa tu conexión.',true);}
+  finally{if(run===autofillRun)autofillBusy(false);}
+}
+/* Solo llena lo que está vacío: nunca pisa lo que ya escribieron */
+function applyAutofill(d){
+  const done=[],missing=[],kept=[];
+  if(d.website){document.getElementById('cf-web').value=d.website;autofillLast=d.website;}
+  const logos=d.logos||[];
+  [['cf-name',d.name,'nombre'],['cf-logo',logos[0],'logo'],['cf-ig',d.instagram,'Instagram'],['cf-tk',d.tiktok,'TikTok'],['cf-fb',d.facebook,'Facebook'],['cf-email',d.email,'correo'],['cf-wa',d.whatsapp,'WhatsApp'],['cf-notes',d.notes,'notas']].forEach(([id,v,label])=>{
+    const el=document.getElementById(id);
+    if(el.value.trim())kept.push(label);
+    else if(v){el.value=v;done.push(label);}
+    else missing.push(label);
+  });
+  if(d.color&&!cfColorTouched){cfSelColor=d.color;renderColorSwatches();done.push('color');}
+  updateLogoPreview();renderLogoChoices(logos);
+  autofillMsg([done.length?'Completé: '+done.join(', ')+'.':'No encontré datos nuevos.',missing.length?'No está en la web: '+missing.join(', ')+'.':'',kept.length?'Sin cambios: '+kept.join(', ')+'.':'','Revisa antes de guardar.'].filter(Boolean).join(' '));
+}
+function renderLogoChoices(logos){
+  const box=document.getElementById('cf-logos');box.innerHTML='';
+  if(logos.length<2)return;
+  const t=document.createElement('div');t.className='cf-logos-t';t.textContent='Elige otro si no es el correcto:';box.appendChild(t);
+  logos.forEach((u,i)=>{
+    const b=document.createElement('button'),im=document.createElement('img');
+    b.type='button';b.setAttribute('aria-label','Usar logo '+(i+1));
+    const cur=document.getElementById('cf-logo').value===u;b.className=cur?'on':'';b.setAttribute('aria-pressed',cur);
+    im.src=u;im.alt='';im.onerror=()=>b.remove();b.appendChild(im);
+    b.onclick=()=>{document.getElementById('cf-logo').value=u;updateLogoPreview();renderLogoChoices(logos);};
+    box.appendChild(b);
+  });
+}
+document.getElementById('cf-web').addEventListener('change',()=>autofillClient(false));
+document.getElementById('cf-web').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();autofillClient(true);}});
 
 async function saveClient(){
   const name=document.getElementById('cf-name').value.trim();
@@ -1302,7 +1400,7 @@ async function saveClient(){
     instagram:document.getElementById('cf-ig').value.trim().replace(/^@/,'')||null,
     tiktok:document.getElementById('cf-tk').value.trim().replace(/^@/,'')||null,
     facebook:document.getElementById('cf-fb').value.trim()||null,
-    website:document.getElementById('cf-web').value.trim()||null,
+    website:webUrl(document.getElementById('cf-web').value)||null,
     email:document.getElementById('cf-email').value.trim()||null,
     whatsapp:document.getElementById('cf-wa').value.trim().replace(/\D/g,'')||null,
     notes:document.getElementById('cf-notes').value.trim()||null,
@@ -1323,35 +1421,59 @@ async function saveClient(){
     const c={id,name,...data,isCustom:true};
     clientsExt.push(c);clientData=c;
   }
-  if(clientData)await writeClient(clientData);
+  const editing=!!cfEditId;
   renderAll();populateSelects();closeClientModal();
-  toast(cfEditId?'Cliente actualizado.':'Cliente creado.','success');
+  if(clientData&&await writeClient(clientData))toast(editing?'Cliente actualizado.':'Cliente creado.','success');
 }
 
-function requestDelClient(){
-  const id=cfEditId;
+function openTasksOf(id){return tasks.filter(t=>t.client===id&&t.status!=='done');}
+function putClient(c){const i=clientsExt.findIndex(x=>x.id===c.id);if(i>=0)clientsExt[i]=c;else clientsExt.push(c);}
+function afterClientChange(id){
+  if(filters.client===id){filters.client='';updateFilterUI();}
+  populateSelects();renderAll();updateBadge();
+}
+async function setClientPaused(id,paused){
+  const c={...getClient(id),paused};
+  putClient(c);closeClientDetail();afterClientChange(id);
+  if(await writeClient(c))toast(paused?'Cliente en pausa. Puedes reactivarlo en Clientes.':'Cliente reactivado.','success');
+}
+let delClientId=null;
+function requestDelClient(id){
   if(!id)return;
-  const hasT=tasks.some(t=>t.client===id);
-  document.getElementById('cbg-cl-txt').textContent=hasT?'Este cliente tiene tareas asignadas. Al eliminarlo perderás la referencia en esas tareas.':'Esta acción no se puede deshacer.';
+  delClientId=id;const all=tasks.filter(t=>t.client===id).length,open=openTasksOf(id).length;
+  document.getElementById('cbg-cl-t').textContent=`¿Eliminar a ${getClient(id).name}?`;
+  document.getElementById('cbg-cl-txt').textContent='Se borran su logo, contacto y notas. No se puede deshacer. Si es por un tiempo, mejor déjalo en pausa.';
+  document.getElementById('cbg-cl-opt').style.display=all?'':'none';
+  document.getElementById('cbg-cl-tasks').checked=false;
+  document.getElementById('cbg-cl-lbl').textContent=`Borrar también sus tareas (${all} en total, ${open} sin terminar). Si no lo marcas, siguen en el tablero y avisando.`;
+  document.getElementById('cbg-cl-pause').style.display=getClient(id).paused?'none':'';
   document.getElementById('cbg-cl').style.display='flex';
 }
+function cancelDelClient(){document.getElementById('cbg-cl').style.display='none';delClientId=null;}
+function pauseInstead(){const id=delClientId;cancelDelClient();closeClientModal();setClientPaused(id,true);}
 async function doDelClient(){
-  document.getElementById('cbg-cl').style.display='none';
-  if(!cfEditId)return;
-  const id=cfEditId;clientsExt=clientsExt.filter(c=>c.id!==id);
-  renderAll();populateSelects();closeClientModal();
-  await deleteClientDb(id);toast('Cliente eliminado.','warn');
+  const id=delClientId;if(!id)return;
+  const withTasks=document.getElementById('cbg-cl-tasks').checked,cl=getClient(id),mine=tasks.filter(t=>t.client===id);
+  cancelDelClient();closeClientModal();closeClientDetail();
+  /* Los clientes de fábrica y los que dejan tareas conservan solo nombre y color */
+  const keep=DEFAULT_CLIENTS.some(c=>c.id===id)||(mine.length&&!withTasks);
+  const mark={id,name:cl.name,color:cl.color,deleted:true};
+  if(withTasks)tasks=tasks.filter(t=>t.client!==id);
+  if(keep)putClient(mark);else clientsExt=clientsExt.filter(c=>c.id!==id);
+  afterClientChange(id);
+  if(withTasks)await Promise.all(mine.map(t=>deleteTaskDb(t.id)));
+  if(keep?await writeClient(mark):await deleteClientDb(id))toast('Cliente eliminado.','warn');
 }
 
 /* ===== RENDER TEAM ===== */
 function renderTeam(){
   document.getElementById('tm-grid').innerHTML=TEAM.map(m=>{
-    const cnt=tasks.filter(t=>t.owner===m.id&&t.status!=='done').length;
+    const cnt=liveTasks().filter(t=>t.owner===m.id&&t.status!=='done').length;
     return `<div class="tmcard" onclick="navTo('board','','${m.id}')"><div class="tm-e">${m.emoji}</div><div class="tm-n">${esc(m.name)}</div><div class="tm-r">${esc(m.role)}</div><div class="tm-p">${cnt} tarea${cnt!==1?'s':''} activa${cnt!==1?'s':''}</div></div>`;
   }).join('');
 }
 function renderSB(){
-  const all=getAllClients();
+  const all=activeClients();
   document.getElementById('sb-cl').innerHTML=all.map(c=>{
     const cnt=tasks.filter(t=>t.client===c.id&&t.status!=='done').length;
     return `<a class="nk" onclick="navTo('board','${c.id}','')"><span class="cdot" style="background:${c.color}"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.name)}</span>${cnt>0?`<span class="nb">${cnt}</span>`:''}</a>`;
@@ -1360,12 +1482,13 @@ function renderSB(){
 
 /* ===== POPULATE SELECTS ===== */
 function populateSelects(){
-  const all=getAllClients();
+  const all=activeClients();
   ['f-cl','f-client'].forEach(id=>{
     const s=document.getElementById(id);if(!s)return;
     const val=s.value;
     while(s.options.length>1)s.remove(1);
     all.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;s.appendChild(o);});
+    if(id==='f-client')ensureClientOption(val);
     s.value=val;
   });
   ['f-ow','f-owner'].forEach(id=>{
@@ -1380,6 +1503,11 @@ function populateSelects(){
 }
 
 /* ===== TASK MODAL ===== */
+/* Una tarea puede ser de un cliente en pausa o eliminado: que no pierda su cliente al editarla */
+function ensureClientOption(id){
+  const s=document.getElementById('f-client');if(!id||[...s.options].some(o=>o.value===id))return;
+  const c=getClient(id),o=document.createElement('option');o.value=id;o.textContent=c.name+(c.deleted?' (eliminado)':c.paused?' (en pausa)':'');s.appendChild(o);
+}
 function openModal(id,def){
   editId=id;saving=false;clearErr();
   document.getElementById('modal-t').textContent=id?'Editar tarea':'Nueva tarea';
@@ -1387,6 +1515,7 @@ function openModal(id,def){
   if(id){
     const t=tasks.find(t=>t.id===id);if(!t){toast('Tarea no encontrada.','error');return;}
     document.getElementById('f-title').value=t.title||'';
+    ensureClientOption(t.client);
     document.getElementById('f-client').value=t.client||'';
     document.getElementById('f-owner').value=t.owner||'';
     document.getElementById('f-prio').value=t.priority||'medium';

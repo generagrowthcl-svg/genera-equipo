@@ -40,7 +40,9 @@ module.exports = async function handler(req, res) {
     ]);
     const names = { 'maldito-arroz': 'Maldito Arroz', 'cey-studio': 'CEY Studio', mirchi: 'Mirchi', 'inversiones-herrera': 'Inversiones Herrera', 'genera-growth': 'Genera Growth' };
     clientSnap.docs.forEach(d => { if (d.data().name) names[d.id] = d.data().name; });
-    const messages = buildMessages(taskSnap.docs.map(d => ({ ...d.data(), id: d.id })), names, date, slot);
+    const paused = new Set(clientSnap.docs.filter(d => d.data().paused && !d.data().deleted).map(d => d.id));
+    const tasks = taskSnap.docs.map(d => ({ ...d.data(), id: d.id })).filter(t => !paused.has(t.client));
+    const messages = buildMessages(tasks, names, date, slot);
 
     const result = {};
     await Promise.all(subSnap.docs.map(async d => {
