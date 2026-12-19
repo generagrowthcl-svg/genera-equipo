@@ -204,7 +204,9 @@ body{font-family:'DM Sans',-apple-system,sans-serif;background:var(--bg);color:v
   .personal-row{margin-bottom:8px}
   .pr-greet{font-size:15px}
   .pr-date{font-size:11px}
-  .my-stat{padding:6px 10px;min-width:52px}
+  /* Saludo arriba a todo el ancho y contadores debajo */
+  .personal-row .pr-left,.personal-row .pr-right{flex:1 1 100%}
+  .pr-right .my-stat{flex:1 1 0;min-width:0;padding:7px 4px}
   .my-stat .n{font-size:17px}
   .my-stat .l{font-size:9px}
   .view-toggle{margin-bottom:10px}
